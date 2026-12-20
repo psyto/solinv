@@ -23,9 +23,13 @@ stop. Apache-2.0.
 
 **Try it without installing:** paste a pull request or a program address into
 [solinv check](https://solinv-check.meowna-server.workers.dev). It runs `solinv diff` in the browser
-(solinv-static built to WebAssembly, at dec5547, v0.1.3; Anchor programs only for now), and for a deployed program it reads its IDL
+(solinv-static built to WebAssembly, at 3eb3922, v0.1.9; Anchor programs only for now), and for a deployed program it reads its IDL
 (Anchor's IDL account, or the Program Metadata program) and, for an Anchor IDL account, diffs every
 upgrade in its history. To fail every pull request in CI, or to fuzz the checks, install it (below).
+
+**Or ask your AI agent:** connect solinv check to Claude Code, claude.ai or any MCP client once
+(GitHub sign-in, no permissions), then ask "does this pull request remove account checks?" in plain
+words. [Questions to ask, with the answers they got](https://solinv-check.meowna-server.workers.dev/ask).
 
 ## Pick a tool
 

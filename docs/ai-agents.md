@@ -68,6 +68,49 @@ base=$(mktemp -d) && git archive HEAD -- <dir> | tar -x -C "$base" \
 Exit codes are in [json.md](json.md#exit-codes): 1 means a check was removed or widened, 2 that
 nothing could be compared.
 
+## Without installing: the remote MCP server
+
+An agent that cannot install the CLI (claude.ai, a cloud agent), or that looks at code already
+pushed or deployed, can use the remote MCP server at
+[solinv check](https://solinv-check.meowna-server.workers.dev). You sign in once with GitHub; it
+asks for no GitHub permissions.
+
+```bash
+claude mcp add -s user --transport http solinv-check https://solinv-check.meowna-server.workers.dev/mcp
+```
+
+Then `/mcp` in Claude Code, pick `solinv-check`, and sign in. In claude.ai, add the same URL as a
+custom connector.
+
+| Tool | Asks |
+|---|---|
+| `pr_removed_checks` | Does this public pull request remove account checks? |
+| `program_checks` | What does this deployed program's IDL declare, and who can upgrade it? |
+| `compare_sources` | Does this change remove account checks? (the agent sends both versions of the files) |
+
+It runs `solinv-static`, the same comparison as `solinv diff --base-src --head-src`, without
+fuzzing. It cannot see a local working tree, so for an agent editing a program in a local
+repository the installed `solinv mcp` above is the right tool.
+
+Asked "Does https://github.com/psyto/solinv/pull/2 remove account checks?", Claude Code called
+`pr_removed_checks` and answered (2026-12-20, solinv-static v0.1.9):
+
+```text
+Yes. PR #2 removes one account check, and solinv-check marks it a regression.
+
+withdraw → vault at examples/escrow-demo/programs/escrow-clean/src/lib.rs:146
+- The account type changed from Account to UncheckedAccount, so Anchor no longer checks who
+  owns vault or what type it is.
+- has_one = depositor went with it, so vault no longer has to belong to the depositor passed in.
+...
+It ran on base 1badc31 and head c1adae0.
+```
+
+The server keeps your GitHub username and a count of tool calls per day, and a GitHub token with
+no permissions, encrypted in your grant, to read public pull requests. It keeps no code, URL or
+address you check. It shares the page's daily RPC budget, and reads a program's current IDL only:
+the IDL history is on the page, which `program_checks` links to.
+
 ## Tried on our own program
 
 [psyto/soldojo](https://github.com/psyto/soldojo)'s Anchor program (`programs/soldojo`: a learner

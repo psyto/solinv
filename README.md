@@ -34,6 +34,7 @@ upgrade in its history. To fail every pull request in CI, or to fuzz the checks,
 | fail a pull request that removes an account check, with a note on the line | the `psyto/solinv` GitHub Action, or `solinv diff --base-src <before> --head-src <after>` |
 | …in a native or Pinocchio program (a warning: what its code no longer checks) | the same; [what it reads](docs/native-diff.md) |
 | have Claude Code or Codex catch a check it just dropped, and put it back before it says it is done | `solinv mcp` and the skill: [solinv for AI agents](docs/ai-agents.md) |
+| let an agent that cannot install solinv (claude.ai, a cloud agent) ask about a public pull request or a deployed program | the remote MCP server, signed in with GitHub: [without installing](docs/ai-agents.md#without-installing-the-remote-mcp-server) |
 | read the result from a script | `--format json` on `solinv diff` / `solinv check` ([shape and exit codes](docs/json.md)) |
 | see which account checks a deployed program's upgrade dropped, without its source | `solinv diff --base-idl <audited.json> --head-idl <onchain.json>` (`anchor idl fetch`), or every upgrade at once in [solinv check](https://solinv-check.meowna-server.workers.dev); [how it decides](docs/idl-diff.md) |
 | see which instructions need a hand-checked account, before writing any harness | `solinv idl target/idl/<program>.json --src programs/<program>/src` |
@@ -208,6 +209,7 @@ claude mcp add solinv -- solinv mcp     # or: codex mcp add solinv -- solinv mcp
 ```
 
 and the [skill or the AGENTS.md lines](docs/ai-agents.md#set-up) that say when to call it.
+An agent that cannot install it can use the [remote MCP server](docs/ai-agents.md#without-installing-the-remote-mcp-server) instead, for code already pushed or deployed.
 
 Exit codes, in every `--format`: 0 nothing removed (warnings alone are 0), 1 a check removed or
 widened, 2 nothing could be compared (before 0.1.10, also 1).

@@ -14,7 +14,7 @@ An agent edits dozens of times a day, so most runs find nothing. Each one costs 
 1. Install the CLI:
 
    ```bash
-   cargo install --git https://github.com/psyto/solinv --tag v0.1.10 solinv-cli
+   cargo install --git https://github.com/psyto/solinv --tag v0.1.11 solinv-cli
    ```
 
 2. Give the agent the MCP server, from the root of your program's repository:
@@ -41,7 +41,7 @@ An agent edits dozens of times a day, so most runs find nothing. Each one costs 
 
    ```bash
    mkdir -p .claude/skills/solinv
-   curl -fsSL https://raw.githubusercontent.com/psyto/solinv/v0.1.10/skills/solinv/SKILL.md \
+   curl -fsSL https://raw.githubusercontent.com/psyto/solinv/v0.1.11/skills/solinv/SKILL.md \
        -o .claude/skills/solinv/SKILL.md
    ```
 

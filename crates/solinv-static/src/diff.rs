@@ -1064,7 +1064,8 @@ type KeyEq = (String, String);
 
 fn key_eq(k: &SourceKinds, ix: &str, path: &str, a: &str, b: &str) -> KeyEq {
     // A name at the head of a path: not after `.` (a field) or `::`.
-    let name = regex::Regex::new(r"(^|[^.:\w@])([A-Za-z_]\w*)").unwrap();
+    static NAME: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"(^|[^.:\w@])([A-Za-z_]\w*)").unwrap());
+    let name = &*NAME;
     let side = |e: &str| {
         let mut t: String = e.chars().filter(|c| !c.is_whitespace()).collect();
         for p in ["ctx.accounts.", ".load()?", ".load_mut()?"] {
@@ -1306,7 +1307,7 @@ fn rename_eqs(eqs: &[KeyEq], renames: &BTreeMap<String, String>) -> Vec<KeyEq> {
     let swap = |e: &str| {
         let mut t = e.to_string();
         for (old, new) in renames {
-            let re = regex::Regex::new(&format!(r"@{}\b", regex::escape(old))).unwrap();
+            let re = crate::source::cached_regex(&format!(r"@{}\b", regex::escape(old)));
             t = re.replace_all(&t, format!("@{new}").as_str()).into_owned();
         }
         t

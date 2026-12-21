@@ -508,40 +508,31 @@ impl SourceKinds {
         // module scope and imports (`use x::Account as Raw`), which a
         // line reader cannot follow. A slot typed by an alias is
         // unplaced, never guessed.
-        let derive = Regex::new(
-            // `[^{]`, not `[^{;]`: an `#[instruction(.., proof: Vec<[u8; 32]>)]`
-            // between the derive and the struct carries a `;`.
-            r"#\[derive\([^)]*\bAccounts\b[^)]*\)\][^{]*?\bstruct\s+([A-Za-z_]\w*)[^{;]*\{",
-        )
-        .unwrap();
+        // `[^{]`, not `[^{;]`: an `#[instruction(.., proof: Vec<[u8; 32]>)]`
+        // between the derive and the struct carries a `;`.
+        static DERIVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"#\[derive\([^)]*\bAccounts\b[^)]*\)\][^{]*?\bstruct\s+([A-Za-z_]\w*)[^{;]*\{").unwrap());
+        let derive = &*DERIVE;
         // A field's type starts upper-case, which also keeps attribute
         // lines like `token::mint = x,` from reading as fields. An
         // attribute may end on the field's own line: `#[account(mut)] pub
         // vault: …`, or `)] pub vault: …` closing a multi-line one.
-        let field = Regex::new(
-            r"(?m)^(?:[^\n]*\]\s*)?\s*(?:pub(?:\([^)]*\))?\s+)?([a-z_]\w*)\s*:\s*([A-Z].*?),?\s*$",
-        )
-        .unwrap();
-        let handler = Regex::new(
-            r"fn\s+([A-Za-z_]\w*)\s*(?:<[^>(]*>)?\s*\(\s*[A-Za-z_]\w*\s*:\s*Context\s*<([^()]*?)>\s*[,)]",
-        )
-        .unwrap();
-        let ident = Regex::new(r"\b([A-Z]\w*)\b").unwrap();
+        static FIELD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^(?:[^\n]*\]\s*)?\s*(?:pub(?:\([^)]*\))?\s+)?([a-z_]\w*)\s*:\s*([A-Z].*?),?\s*$").unwrap());
+        let field = &*FIELD;
+        static HANDLER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"fn\s+([A-Za-z_]\w*)\s*(?:<[^>(]*>)?\s*\(\s*[A-Za-z_]\w*\s*:\s*Context\s*<([^()]*?)>\s*[,)]").unwrap());
+        let handler = &*HANDLER;
+        static IDENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b([A-Z]\w*)\b").unwrap());
+        let ident = &*IDENT;
         // vipers' `impl<'info> Validate<'info> for X<'info>`, run by
         // `#[access_control(ctx.accounts.validate())]` on the handler.
-        let validate_impl = Regex::new(
-            r"\bimpl\b[^{;]*?\bValidate\s*(?:<[^{;>]*>)?\s+for\s+(?:[A-Za-z_]\w*::)*([A-Za-z_]\w*)[^{;]*\{",
-        )
-        .unwrap();
-        let key_assert = Regex::new(r"\bassert_keys_(eq|neq)\s*!\s*[(\[]").unwrap();
+        static VALIDATE_IMPL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bimpl\b[^{;]*?\bValidate\s*(?:<[^{;>]*>)?\s+for\s+(?:[A-Za-z_]\w*::)*([A-Za-z_]\w*)[^{;]*\{").unwrap());
+        let validate_impl = &*VALIDATE_IMPL;
+        static KEY_ASSERT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bassert_keys_(eq|neq)\s*!\s*[(\[]").unwrap());
+        let key_assert = &*KEY_ASSERT;
         // `self.x.validate()` or `Validate::validate(&self.x)`.
-        let validate_call = Regex::new(
-            r"\bself\s*\.\s*([a-z_]\w*)\s*\.\s*validate\s*\(\s*\)|\bValidate\s*::\s*validate\s*\(\s*&\s*self\s*\.\s*([a-z_]\w*)\s*\)",
-        )
-        .unwrap();
-        let access_control =
-            Regex::new(r"access_control\s*\([^]]*\bctx\s*\.\s*accounts\s*\.\s*validate\s*\(\s*\)")
-                .unwrap();
+        static VALIDATE_CALL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bself\s*\.\s*([a-z_]\w*)\s*\.\s*validate\s*\(\s*\)|\bValidate\s*::\s*validate\s*\(\s*&\s*self\s*\.\s*([a-z_]\w*)\s*\)").unwrap());
+        let validate_call = &*VALIDATE_CALL;
+        static ACCESS_CONTROL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"access_control\s*\([^]]*\bctx\s*\.\s*accounts\s*\.\s*validate\s*\(\s*\)").unwrap());
+        let access_control = &*ACCESS_CONTROL;
 
         let stripped: Vec<(String, String)> = files
             .iter()
@@ -566,8 +557,10 @@ impl SourceKinds {
         let dup = |n: &str| names.iter().filter(|m| *m == n).count() > 1;
 
         let originals: HashMap<&str, &str> = files.iter().map(|(f, t)| (f.as_str(), t.as_str())).collect();
-        let block_comment = Regex::new(r"(?s)/\*.*?\*/").unwrap();
-        let deprecated = Regex::new(r"(?im)^\s*///\s*CHECK\b.*\bdeprecated\b").unwrap();
+        static BLOCK_COMMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)/\*.*?\*/").unwrap());
+        let block_comment = &*BLOCK_COMMENT;
+        static DEPRECATED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?im)^\s*///\s*CHECK\b.*\bdeprecated\b").unwrap());
+        let deprecated = &*DEPRECATED;
         let mut structs: HashMap<String, Vec<RawField>> = HashMap::new();
         for (name, file, src, open, body) in &bodies {
             if dup(name) {
@@ -914,6 +907,28 @@ pub(crate) enum Callee {
 /// How many calls deep a slot handed to a call is followed.
 const HANDED_DEPTH: usize = 4;
 
+/// A regex built from a name read in the source (`format!` with an
+/// escaped identifier), compiled once per pattern: the same names come up
+/// in every handler, and compiling was most of a diff's time. Cleared past
+/// a bound so a long-lived host (the hosted check) does not grow it forever.
+pub(crate) fn cached_regex(pattern: &str) -> Regex {
+    thread_local! {
+        static CACHE: RefCell<HashMap<String, Regex>> = RefCell::new(HashMap::new());
+    }
+    CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        if let Some(r) = c.get(pattern) {
+            return r.clone();
+        }
+        if c.len() >= 512 {
+            c.clear();
+        }
+        let r = Regex::new(pattern).unwrap();
+        c.insert(pattern.to_string(), r.clone());
+        r
+    })
+}
+
 static IMPL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bimpl\b([^{;]*)\{").unwrap());
 static FN_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bfn\s+([A-Za-z_]\w*)").unwrap());
 static MOD_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bmod\s+([a-z_]\w*)").unwrap());
@@ -1134,12 +1149,11 @@ impl FnIndex {
             // Bound again in the fn (`let accounts = mirror;`, a pattern, a
             // closure's parameter): which account a check reads is not told.
             let n = regex::escape(&param);
-            let rebound = Regex::new(&format!(
+            let rebound = cached_regex(&format!(
                 r"\blet\b[^=;]*\b{n}\b[^=;]*=|(?:^|[^|])\|[^|;{{}}=\n]*\b{n}\b[^|;{{}}=\n]*\|(?:[^|]|$)|\bfor\s+[^{{]*\b{n}\b[^{{]*\bin\b|\b{n}\s*\)?\s*=>"
-            ))
-            .unwrap();
+            ));
             // Its checks run on every path through it too: no early success.
-            let reassigned = Regex::new(&format!(r"(?:^|[^.\w]){n}\s*=[^=]")).unwrap();
+            let reassigned = cached_regex(&format!(r"(?:^|[^.\w]){n}\s*=[^=]"));
             if (param != "self" && (rebound.is_match(blanked) || reassigned.is_match(blanked))) || returns_early(blanked) {
                 continue;
             }
@@ -1167,7 +1181,7 @@ impl FnIndex {
     /// (`use other_crate::settle;`): a local fn of that name is not it.
     fn imported(&self, src: Option<&str>, name: &str) -> bool {
         let Some(src) = src else { return false };
-        let re = Regex::new(&format!(r"\buse\s+([A-Za-z_]\w*)\s*::[^;]*\b{}\b[^;]*;", regex::escape(name))).unwrap();
+        let re = cached_regex(&format!(r"\buse\s+([A-Za-z_]\w*)\s*::[^;]*\b{}\b[^;]*;", regex::escape(name)));
         let outside = re.captures_iter(src).any(|c| !matches!(&c[1], "crate" | "super" | "self") && !self.mods.contains(&c[1]));
         outside
     }
@@ -1197,7 +1211,7 @@ impl FnIndex {
 
         // The fn it calls must be another handler of the same accounts: a
         // local fn of that name taking something else is not the one called.
-        let same_ctx = Regex::new(&format!(r"\bContext\s*<[^()]*\b{}\b", regex::escape(accounts_ty))).unwrap();
+        let same_ctx = cached_regex(&format!(r"\bContext\s*<[^()]*\b{}\b", regex::escape(accounts_ty)));
         self.resolve(&call.callee, &call.name, None, Some(accounts_ty)).is_some_and(|i| {
             let f = &self.fns[i];
             self.in_scope(&call.callee, &call.name, f, stripped, body)
@@ -1366,7 +1380,7 @@ fn fails_only(expr: &str) -> bool {
 /// `blanked` and `expr` (aligned) with each `param.` written
 /// `ctx.accounts.`: a fn handed the accounts, read as the handler.
 fn rebind(blanked: &str, expr: &str, param: &str) -> (String, String) {
-    let re = Regex::new(&format!(r"(^|[^.\w]){}\s*\.", regex::escape(param))).unwrap();
+    let re = cached_regex(&format!(r"(^|[^.\w]){}\s*\.", regex::escape(param)));
     let (mut b, mut e, mut last) = (String::new(), String::new(), 0);
     for c in re.captures_iter(blanked) {
         let at = c.get(1).unwrap().end();
@@ -1710,16 +1724,21 @@ pub(crate) fn failing_conditions_at(blanked: &str, expr: &str, logs: bool) -> Ve
 fn read_attrs(text: &str, expr: &str) -> Attrs {
     // An upper-case constant: `VAULT_ID`, `crate::ID`. A qualified call
     // (`helpers::f(arg)`) is not one.
-    let constant = Regex::new(r"\b[A-Z][A-Z0-9_]*\b").unwrap();
+    static CONSTANT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[A-Z][A-Z0-9_]*\b").unwrap());
+    let constant = &*CONSTANT;
     // `x.key()`, or `x.key` — the `AccountInfo` field older Anchor code
     // compares (`authority.key == &token.owner`).
-    let keyed = Regex::new(r"\.\s*key\b(?:\s*\(\s*\))?").unwrap();
-    let keyed_call = Regex::new(r"\.\s*key\s*\(\s*\)").unwrap();
-    let field_key = Regex::new(r"\b([a-z_][A-Za-z0-9_]*)\s*\.\s*key\b").unwrap();
+    static KEYED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\.\s*key\b(?:\s*\(\s*\))?").unwrap());
+    let keyed = &*KEYED;
+    static KEYED_CALL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\.\s*key\s*\(\s*\)").unwrap());
+    let keyed_call = &*KEYED_CALL;
+    static FIELD_KEY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b([a-z_][A-Za-z0-9_]*)\s*\.\s*key\b").unwrap());
+    let field_key = &*FIELD_KEY;
     // A name at the head of a path: not after `.` (a field) or `::` (a
     // module item). `text` has literals blanked, so `b"vault"` names
     // nothing.
-    let name = Regex::new(r"(?:^|[^.:\w\s])\s*([a-z_][A-Za-z0-9_]*)|^\s*([a-z_][A-Za-z0-9_]*)").unwrap();
+    static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:^|[^.:\w\s])\s*([a-z_][A-Za-z0-9_]*)|^\s*([a-z_][A-Za-z0-9_]*)").unwrap());
+    let name = &*NAME;
     // The names in `s` (a slice of `text`), `"::"` added for a constant.
     // `expr` has the same bytes with literals kept, so a `b` or `br`
     // before a quote there is a byte-string prefix, not a name.
@@ -2017,7 +2036,8 @@ fn apply_validate(
         return;
     }
     let join = |p: &str, f: &str| if p.is_empty() { f.to_string() } else { format!("{p}.{f}") };
-    let constant = Regex::new(r"^(?:[A-Za-z_]\w*::)*[A-Z][A-Z0-9_]*$").unwrap();
+    static CONSTANT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:[A-Za-z_]\w*::)*[A-Z][A-Z0-9_]*$").unwrap());
+    let constant = &*CONSTANT;
     for (eq, args) in &v.checks {
         // Each argument: its text from the instruction's root, and the
         // slot it names (`self.bank.crate_mint` names `bank`), or "::"
@@ -2071,17 +2091,20 @@ fn apply_validate(
 /// `if <cond> { return Err(..) }` with no `else`. `blanked` decides the
 /// structure; `expr` (the same bytes, literals kept) supplies the text.
 fn read_body(blanked: &str, expr: &str) -> Vec<BodyCheck> {
-    let mac = Regex::new(r"^(require(?:_keys)?(?:_eq|_neq|_gt|_gte)?)\s*!\s*[(\[]").unwrap();
-    let account = Regex::new(r"\bctx\s*\.\s*accounts\s*\.\s*([a-z_]\w*(?:\s*\.\s*[a-z_]\w*)*)").unwrap();
-    let constant = Regex::new(r"\b[A-Z][A-Z0-9_]*\b|\bctx\s*\.\s*program_id\b").unwrap();
-    let key = Regex::new(r"\.\s*key\b").unwrap();
-    let fails = Regex::new(r"^return\s+(?:Err\s*\(|err!\s*\()").unwrap();
+    static MAC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(require(?:_keys)?(?:_eq|_neq|_gt|_gte)?)\s*!\s*[(\[]").unwrap());
+    let mac = &*MAC;
+    static ACCOUNT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bctx\s*\.\s*accounts\s*\.\s*([a-z_]\w*(?:\s*\.\s*[a-z_]\w*)*)").unwrap());
+    let account = &*ACCOUNT;
+    static CONSTANT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[A-Z][A-Z0-9_]*\b|\bctx\s*\.\s*program_id\b").unwrap());
+    let constant = &*CONSTANT;
+    static KEY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\.\s*key\b").unwrap());
+    let key = &*KEY;
+    static FAILS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^return\s+(?:Err\s*\(|err!\s*\()").unwrap());
+    let fails = &*FAILS;
     // `let x = &ctx.accounts.y;` / `let a = &ctx.accounts;` at the top
     // level: later checks through `x` are checks on `y`.
-    let alias = Regex::new(
-        r"^let\s+(?:mut\s+)?([a-z_]\w*)\s*=\s*&\s*(?:mut\s+)?(ctx\s*\.\s*accounts(?:\s*\.\s*[a-z_]\w*)?)\s*;",
-    )
-    .unwrap();
+    static ALIAS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^let\s+(?:mut\s+)?([a-z_]\w*)\s*=\s*&\s*(?:mut\s+)?(ctx\s*\.\s*accounts(?:\s*\.\s*[a-z_]\w*)?)\s*;").unwrap());
+    let alias = &*ALIAS;
     let mut aliases: Vec<(Regex, String)> = Vec::new();
     let unalias = |t: &str, aliases: &[(Regex, String)]| -> String {
         let mut t = t.to_string();
@@ -2113,7 +2136,7 @@ fn read_body(blanked: &str, expr: &str) -> Vec<BodyCheck> {
         if depth == 0 && starts_word && blanked.is_char_boundary(i) && expr.is_char_boundary(i) {
             if let Some(m) = alias.captures(&expr[i..]) {
                 let to: String = m[2].chars().filter(|c| !c.is_whitespace()).collect();
-                let re = Regex::new(&format!(r"(^|[^.\w]){}\s*\.", regex::escape(&m[1]))).unwrap();
+                let re = cached_regex(&format!(r"(^|[^.\w]){}\s*\.", regex::escape(&m[1])));
                 aliases.push((re, to));
                 i += m.get(0).unwrap().end();
                 continue;

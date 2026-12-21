@@ -152,7 +152,8 @@ static SLICE_LET_RE: LazyLock<Regex> =
 
 /// A text with whitespace dropped; `&mut x` kept apart from `&mutx`.
 fn squeeze(s: &str) -> String {
-    let s = Regex::new(r"&\s*mut\s+").unwrap().replace_all(s, "&");
+    static MUT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"&\s*mut\s+").unwrap());
+    let s = MUT_RE.replace_all(s, "&");
     s.chars().filter(|c| !c.is_whitespace()).collect()
 }
 
@@ -815,13 +816,13 @@ fn gone(base: &NativeChecks, bi: usize, head: &NativeChecks, hi: usize, a: &Atom
     if r.is_empty() || param.is_some_and(|n| head.params.get(hi).is_some_and(|ps| ps.len() > n)) {
         return false;
     }
-    let word = |n: &str| Regex::new(&format!(r"\b{}\b", regex::escape(n))).unwrap().is_match(&f.text);
+    let word = |n: &str| crate::source::cached_regex(&format!(r"\b{}\b", regex::escape(n))).is_match(&f.text);
     match PLACE_RE.find(&a.var) {
         Some(place) => {
             let place = place.as_str();
             // The whole slice handed on (`f(accounts)`): any place may be read.
             let slice = root(place);
-            if Regex::new(&format!(r"\b{}\b(?:[^\[\w]|$)", regex::escape(slice))).unwrap().is_match(&f.text) {
+            if crate::source::cached_regex(&format!(r"\b{}\b(?:[^\[\w]|$)", regex::escape(slice))).is_match(&f.text) {
                 return false;
             }
             // An arm runs the fn's bindings before it too (`let [a, ..] =

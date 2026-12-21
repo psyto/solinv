@@ -336,7 +336,7 @@ fn transfer_hook(file: &str, text: &str, out: &mut Vec<Finding>) {
     let body = &text[b_open..=b_close];
     let dispatches = body.contains("__global::")
         || body.contains("process_instruction")
-        || Regex::new(&format!(r"\b{}\s*\(", regex::escape(&name))).unwrap().is_match(body);
+        || crate::source::cached_regex(&format!(r"\b{}\s*\(", regex::escape(&name))).is_match(body);
     if !dispatches {
         out.push(Finding {
             kind: Kind::HookFallbackSkipsExecute,

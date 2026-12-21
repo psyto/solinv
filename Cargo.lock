@@ -4737,14 +4737,14 @@ dependencies = [
 
 [[package]]
 name = "solinv-cheat"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
 ]
 
 [[package]]
 name = "solinv-cli"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "clap",
@@ -4762,7 +4762,7 @@ dependencies = [
 
 [[package]]
 name = "solinv-core"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "crucible-test-context",
@@ -4780,7 +4780,7 @@ dependencies = [
 
 [[package]]
 name = "solinv-corpus"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4794,7 +4794,7 @@ dependencies = [
 
 [[package]]
 name = "solinv-disclose"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "serde",
@@ -4804,7 +4804,7 @@ dependencies = [
 
 [[package]]
 name = "solinv-fuzz"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anchor-lang",
  "anyhow",
@@ -4824,7 +4824,7 @@ dependencies = [
 
 [[package]]
 name = "solinv-mutate"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "regex",
@@ -4834,7 +4834,7 @@ dependencies = [
 
 [[package]]
 name = "solinv-static"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "heck 0.5.0",
